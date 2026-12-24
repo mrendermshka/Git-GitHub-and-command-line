@@ -1,0 +1,19 @@
+# Новий тег v* → реліз на GitHub із двома готовими програмами.
+name: Release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Створити реліз
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mv "Release Teacher.exe" Release-Teacher.exe
+          mv "Release Student.exe" Release-Student.exe
+          gh release create "$GITHUB_REF_NAME" "Release-Teacher.exe#Release Teacher (викладач)" "Release-Student.exe#Release Student (студент)" --title "GitQuest ${GITHUB_REF_NAME#v}" --notes-file .github/release-notes.md
