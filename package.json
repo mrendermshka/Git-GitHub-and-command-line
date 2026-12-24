@@ -1,0 +1,27 @@
+{
+  "name": "gitquest",
+  "version": "1.0.0",
+  "private": true,
+  "description": "GitQuest — навчальна гра: командний рядок, Git і GitHub. Програми викладача (Master) і студента (Slave).",
+  "author": "ITSTEP Academy",
+  "main": "slave/main.js",
+  "scripts": {
+    "master": "electron master",
+    "slave": "electron slave",
+    "test": "node test/content.test.js && node test/signal.test.js",
+    "test:e2e": "node test/e2e.js && node test/e2e-pr.js 7 && node test/e2e-pr.js 8",
+    "vendor": "node scripts/vendor-git.js",
+    "build:teacher": "electron-builder --win portable --config build/teacher.js",
+    "build:student": "electron-builder --win portable --config build/student.js"
+  },
+  "dependencies": {
+    "ws": "^8.23.4"
+  },
+  "devDependencies": {
+    "@fontsource-variable/jetbrains-mono": "^5.3.1",
+    "@fontsource-variable/manrope": "^5.3.2",
+    "@fontsource-variable/unbounded": "^5.3.1",
+    "electron": "^33.4.11",
+    "electron-builder": "^26.18.0"
+  }
+}
