@@ -92,6 +92,12 @@ class LessonServer extends EventEmitter {
   allowTrainingAll(v) { this.S.trainingAll = !!v; this.touch(); }
   setGrade(id, g) { const x = this.S.students[id]; if (!x) return; if ('grade' in g) x.draft = Math.max(1, Math.min(12, g.grade | 0)); if ('comment' in g) x.comment = str(g.comment, 200); if ('star' in g) x.star = !!g.star; this.touch(); }
   sendGrades(ids) { for (const id of ids || Object.keys(this.S.students)) { const x = this.S.students[id]; if (x) { x.grade = x.draft ?? x.sum?.grade ?? 1; x.gradedAt = Date.now(); } } this.touch(); }
+  /** Виставлено в LogBook: запам'ятовуємо хто є хто, показуємо ті самі оцінки студентам */
+  lbDone(S, gid, r) {
+    this.cfg.lbMap ??= {}; for (const x of r.done) { this.cfg.lbMap[`${gid}|${x.key}`] = String(x.sid); const s = S.students[x.id]; if (s) { s.lb = { mark: x.mark, prize: x.prize }; s.draft = x.mark; } }
+    this.writeJson('settings.json', this.cfg); S.lb = { at: Date.now(), hw: !!r.hw || !!S.lb?.hw, failed: r.failed.length }; if (r.done.length && !r.failed.length) S.checks.grades = S.checks.late = true; if (r.hw) S.checks.hwup = true; if (this.S === S) this.sendGrades(r.done.map((x) => x.id));
+  }
+  lbUsed(v) { if (!!this.cfg.lbUsed !== v) { this.cfg.lbUsed = v; this.writeJson('settings.json', this.cfg); } }
   removeStudent(id) { const x = this.S.students[id]; if (x && !x.online) { delete this.S.students[id]; this.touch(); } }
   /** Автоматичні позначки чеклиста (викладач може змінити вручну) */
   mark() {
