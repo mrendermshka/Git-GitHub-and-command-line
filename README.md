@@ -4,7 +4,7 @@
 
 Навчальна гра про командний рядок, Git і GitHub для 14–16 років: 8 уроків по 80 хвилин, останній — екзамен. Студенти друкують справжні команди, їх виконує справжній Git у безпечній папці.
 
-- **Release Teacher** (Master): презентація з демонстрацією наживо, прогрес групи, пропоновані оцінки, чеклист заняття.
+- **Release Teacher** (Master): презентація з демонстрацією наживо, прогрес групи, пропоновані оцінки, чеклист заняття, виставлення оцінок, кристалів і ДЗ у LogBook.
 - **Release Student** (Slave): трансляція презентації, завдання на весь екран без вставляння, підказки, збереження прогресу.
 
 **Завантажити:** [Release Teacher](https://github.com/mrendermshka/Git-GitHub-and-command-line/releases/latest/download/Release-Teacher.exe) · [Release Student](https://github.com/mrendermshka/Git-GitHub-and-command-line/releases/latest/download/Release-Student.exe) (Windows 10/11, 64-біт). Усі версії: [Releases](https://github.com/mrendermshka/Git-GitHub-and-command-line/releases/latest).
@@ -43,7 +43,7 @@ npm run slave       # програма студента
 
 ```powershell
 npm test              # усі уроки еталонними розв'язками на справжньому git
-npm run test:e2e      # повний урок: викладач і двоє студентів
+npm run test:e2e      # повний урок: викладач і двоє студентів; LogBook на імітації
 npm run build:teacher # dist/master/Release Teacher.exe
 npm run build:student # dist/slave/Release Student.exe
 ```
@@ -54,6 +54,7 @@ npm run build:student # dist/slave/Release Student.exe
 
 - `master/`, `slave/` — дві програми Electron, зв'язок через WebSocket (TCP 47800), пошук уроку в мережі через UDP 47801.
 - `shared/content/` — уроки: слайди, завдання, перевірки, домашні; `vary.js` — свої назви для кожного студента; `checks.js` — швидкі запитання.
+- `master/logbook.js` — план і відправка в LogBook, `master/logbook-window.js` — вікно входу, `test/lb-mock.js` — імітація журналу для перевірок.
 - `shared/shell.js` — термінал і доступ до git, `shared/engine.js` — завдання, бали, збереження.
 
 ## Чужі матеріали

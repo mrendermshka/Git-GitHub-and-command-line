@@ -25,3 +25,6 @@ table{width:100%;border-collapse:collapse;font-size:14px}th{text-align:left;colo
 .draw{position:fixed;top:0;right:0;bottom:0;width:min(690px,60vw);z-index:55;border-radius:0;padding:20px;display:flex;flex-direction:column;gap:12px;box-shadow:-20px 0 80px #000c;border-width:0 0 0 1px;border-color:var(--vio);overflow:auto;background:#0a0722}.draw .term{flex:1;min-height:230px;font-size:13px}
 .tl{display:grid;grid-template-columns:repeat(2,1fr);gap:5px 14px;font-size:13px}
 .pad{padding:18px}
+/* LogBook */
+.modal .lbd{width:min(1120px,95vw);max-width:none;max-height:92vh;overflow:auto;display:flex;flex-direction:column;gap:12px}.lbs{max-height:42vh;overflow:auto}.lbs select{padding:6px}.lbf{font-weight:700;font-size:13.5px;display:grid;gap:5px}.lbw{color:var(--warn);font-weight:700}
+.lbh{display:grid;grid-template-columns:1fr 180px;gap:8px}.lbh textarea{grid-column:1/3}.lbh[hidden]{display:none}

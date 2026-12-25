@@ -22,6 +22,6 @@ class App {
   async cmd1(t) { for (let i = 0; i < 80 && (await this.ev(`!!document.body.dataset.ask`)); i++) { await this.ask(); await sleep(100); } await this.wait(`!document.querySelector('.busy') && document.querySelector('#cmd')`); await this.ev(`document.querySelector('#cmd').focus()`); await this.type(t); await this.enter(); await sleep(60); await this.wait(`!document.querySelector('.busy')`, 40000); }
   async shot(f) { const r = await this.cdp('Page.captureScreenshot', { format: 'png' }); fs.writeFileSync(f, Buffer.from(r.result.data, 'base64')); }
   size(w, h) { return this.cdp('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: false }); }
-  async stop() { try { this.ws.close(); } catch {} this.p.kill(); await sleep(400); }
+  async stop() { try { this.ws.close(); } catch {} if (this.cmd) await new Promise((r) => spawn('taskkill', ['/PID', String(this.p.pid), '/T', '/F'], { windowsHide: true }).on('close', r)); /* готовий exe запускає програму окремим процесом */ else this.p.kill(); await sleep(400); }
 }
 module.exports = { App, sleep };
