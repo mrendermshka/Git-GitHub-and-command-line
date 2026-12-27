@@ -2,7 +2,7 @@
 // ключ входу лишається всередині вікна, запити йдуть із тієї ж сторінки.
 const { BrowserWindow, session } = require('electron'); const path = require('path');
 const TEST = process.env.GQ_WINDOWED === '1' && process.env.GQ_LB; // лише для перевірок: адреса імітації журналу
-const SITE = TEST || 'https://lb.itstep.org', API = TEST ? TEST + '/v1/logbook' : 'https://lbapi.itstep.org/v1/logbook', PART = 'persist:logbook';
+const SITE = TEST || 'https://lb.itstep.org', ROOT = (TEST || 'https://lbapi.itstep.org') + '/v1', API = ROOT + '/logbook', PART = 'persist:logbook';
 const allowed = (u) => { try { const x = new URL(u); return TEST ? x.origin === new URL(TEST).origin : x.protocol === 'https:' && /(^|\.)itstep\.org$/.test(x.hostname); } catch { return false; } };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -28,14 +28,19 @@ class LogbookWindow {
   }
   /** Чекає на вхід; без входу — зрозуміла помилка */
   async ready(ms = 20000) { await this.open(false); for (const t = Date.now(); Date.now() - t < ms; await sleep(150)) { if (this.state === 'ready') return; if (this.state === 'net') throw new Error('LogBook не відкривається. Перевір інтернет.'); if (this.state === 'login' || !this.w) break; } throw Object.assign(new Error(this.state === 'login' ? 'Спершу увійди в LogBook.' : 'LogBook не відповів. Спробуй ще раз.'), { login: this.state === 'login' }); }
-  async api(method, p, body, again) {
+  /** Усі міста викладача, відкрите на сайті — перше. Якщо сайт не віддав списку, працюємо з одним відкритим містом. */
+  async cities() {
+    const r = await this.api('GET', '/branches/list', undefined, null, true), cur = await this.js(`localStorage.getItem('branch_uuid')`), l = (Array.isArray(r.data) ? r.data : []).flatMap((x) => x.branches || []).filter((b) => b.alias && !b.is_test);
+    this.num = Object.fromEntries(l.map((b) => [b.alias, b.id])); return l.length ? l.sort((a, b) => (b.uuid === cur) - (a.uuid === cur)).map((b) => ({ id: b.alias, name: b.name })) : [{ id: null, name: '' }];
+  }
+  async api(method, p, body, city, root, again) {
     await this.ready();
-    // Місто (філія) стоїть в адресах, які викликає сама сторінка
-    const code = `(async()=>{const A=${JSON.stringify(API)};let b;for(let i=0;i<60&&!b;i++){const m=performance.getEntriesByType('resource').map(r=>r.name.startsWith(A+'/')?r.name.slice(A.length+1).split(/[/?]/)[0]:'').filter(x=>/^[a-z][a-z0-9-]*$/.test(x)&&x!=='auth');b=window.__gqBranch=m[m.length-1]||window.__gqBranch;if(!b)await new Promise(r=>setTimeout(r,150))}if(!b)return{status:0,data:{message:'не вдалося визначити філію'}};
-      const c=new AbortController(),t=setTimeout(()=>c.abort(),20000);try{const r=await fetch(A+'/'+b+${JSON.stringify(p)},{method:${JSON.stringify(method)},signal:c.signal,headers:{Authorization:'Bearer '+localStorage.getItem('access_token'),Accept:'application/json','Content-Type':'application/json','X-Language':localStorage.getItem('X-Language')||'uk'},body:${body === undefined ? 'undefined' : JSON.stringify(JSON.stringify(body))}});const x=await r.text();let d=null;try{d=x?JSON.parse(x):null}catch{d={message:x.slice(0,200)}}return{status:r.status,data:d}}catch(e){return{status:0,data:{message:'немає відповіді від LogBook'}}}finally{clearTimeout(t)}})()`;
+    // Місто (філія) стоїть в адресах; якщо його не задано, беремо те, з яким працює сама сторінка
+    const code = `(async()=>{const A=${JSON.stringify(API)};let b=${JSON.stringify(root ? 'root' : city || '')};for(let i=0;i<60&&!b;i++){const m=performance.getEntriesByType('resource').map(r=>r.name.startsWith(A+'/')?r.name.slice(A.length+1).split(/[/?]/)[0]:'').filter(x=>/^[a-z][a-z0-9-]*$/.test(x)&&x!=='auth');b=window.__gqBranch=m[m.length-1]||window.__gqBranch;if(!b)await new Promise(r=>setTimeout(r,150))}if(!b)return{status:0,data:{message:'не вдалося визначити філію'}};
+      const c=new AbortController(),t=setTimeout(()=>c.abort(),20000);try{const r=await fetch(${root ? JSON.stringify(ROOT + p) : `A+'/'+b+${JSON.stringify(p)}`},{method:${JSON.stringify(method)},signal:c.signal,headers:{Authorization:'Bearer '+localStorage.getItem('access_token'),Accept:'application/json','Content-Type':'application/json','X-Language':localStorage.getItem('X-Language')||'uk',...(localStorage.getItem('project_id')?{'X-Project':localStorage.getItem('project_id')}:{}),...(${JSON.stringify(city && this.num?.[city] ? { 'X-Branch': String(this.num[city]) } : {})})},body:${body === undefined ? 'undefined' : JSON.stringify(JSON.stringify(body))}});const x=await r.text();let d=null;try{d=x?JSON.parse(x):null}catch{d={message:x.slice(0,200)}}return{status:r.status,data:d}}catch(e){return{status:0,data:{message:'немає відповіді від LogBook'}}}finally{clearTimeout(t)}})()`;
     const r = await this.js(code); if (r.status !== 401) return r;
     // Ключ входу застарів: сторінка вміє поновити його сама, тому перезавантажуємо її й пробуємо один раз
-    if (!again) { this.set('wait'); await this.w.loadURL(SITE + '/timetable').catch(() => {}); await sleep(TEST ? 100 : 2500); await this.check(); if (this.state === 'ready') return this.api(method, p, body, true); }
+    if (!again) { this.set('wait'); await this.w.loadURL(SITE + '/timetable').catch(() => {}); await sleep(TEST ? 100 : 2500); await this.check(); if (this.state === 'ready') return this.api(method, p, body, city, root, true); }
     this.set('login'); throw Object.assign(new Error('LogBook просить увійти ще раз.'), { status: 401, login: true });
   }
   async logout() { this.w?.destroy(); this.w = null; await session.fromPartition(PART).clearStorageData(); this.set('off'); }

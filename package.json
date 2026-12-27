@@ -1,6 +1,6 @@
 {
   "name": "gitquest",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "private": true,
   "description": "GitQuest — навчальна гра: командний рядок, Git і GitHub. Програми викладача (Master) і студента (Slave).",
   "author": "ITSTEP Academy",

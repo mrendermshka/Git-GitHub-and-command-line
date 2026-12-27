@@ -12,11 +12,13 @@ const emit = () => { const v = view(); for (const w of [win, pres]) if (w && !w.
 const pass = (...n) => Object.fromEntries(n.map((k) => [k, (...a) => srv.S && srv[k](...a)]));
 // LogBook: помилку показуємо словами, а не винятком; одночасно йде лише одна дія
 const lbDo = async (fn) => { if (lbBusy) return { error: 'LogBook ще виконує попередню дію.' }; lbBusy = true; try { return await fn(); } catch (e) { return { error: e.message, login: !!e.login }; } finally { lbBusy = false; lbStep = null; emit(); } };
-const lbApi = (m, p, b) => lb.api(m, p, b);
+const lbApi = Object.assign((m, p, b, city) => lb.api(m, p, b, city), { cities: () => lb.cities() });
+// Повторна звірка відкриває ту саму пару, куди вже виставляли
+const lbAt = (S, o) => (o.city || !S.lb?.city ? { city: o.city, lenta: o.lenta, group: o.group } : { city: S.lb.city, lenta: S.lb.lenta, group: S.lb.group });
 const api = {
   lbLogin: () => lb.open(true), lbCheck: () => lb.open(false), lbLogout: () => lbDo(async () => { await lb.logout(); srv.lbUsed(false); return { ok: true }; }),
-  lbPlan: (o = {}) => lbDo(async () => { const S = srv.S; if (!S) throw new Error('Урок не відкрито.'); await lb.ready(); srv.lbUsed(true); return logbook.plan(lbApi, { session: S, lesson: content.get(S.lesson), map: srv.cfg.lbMap, lenta: o.lenta, group: o.group, hwText: String(o.hwText || '') }); }),
-  lbSend: (pick) => lbDo(async () => { const S = srv.S; if (!S) throw new Error('Урок не відкрито.'); const r = await logbook.send(lbApi, { at: S.at, pick, onStep: (s) => { lbStep = s; emit(); } }); srv.lbDone(S, pick.gid, r); return r; }),
+  lbPlan: (o = {}) => lbDo(async () => { const S = srv.S; if (!S) throw new Error('Урок не відкрито.'); await lb.ready(); srv.lbUsed(true); return logbook.plan(lbApi, { session: S, lesson: content.get(S.lesson), map: srv.cfg.lbMap, ...lbAt(S, o), hwText: String(o.hwText || '') }); }),
+  lbSend: (pick) => lbDo(async () => { const S = srv.S; if (!S) throw new Error('Урок не відкрито.'); const r = await logbook.send(lbApi, { at: S.at, pick, onStep: (s) => { lbStep = s; emit(); } }); srv.lbDone(S, pick, r); return r; }),
   init: () => ({ lessons: content.lessons.map(content.pub), plan: content.PLAN, checklist: content.checklist }),
   hello: () => emit(), overview: () => srv.overview(), open: (o) => srv.open(o), resume: (id) => srv.resume(id),
   ...pass('setPhase', 'addTime', 'startBreak', 'stopBreak', 'setSlide', 'revealPoll', 'check', 'attendance', 'show', 'handDone', 'message', 'allowTraining', 'allowTrainingAll', 'setGrade', 'sendGrades', 'removeStudent', 'demo', 'finish'),
